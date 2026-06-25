@@ -1,0 +1,1745 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Megmeet Email Builder — AI 驱动</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Microsoft YaHei", "Segoe UI", sans-serif;
+    background: #f0f2f0;
+    color: #333;
+    padding: 24px;
+    line-height: 1.6;
+  }
+  .container { max-width: 960px; margin: 0 auto; }
+
+  /* Header */
+  .header {
+    display: flex; align-items: center; gap: 14px;
+    margin-bottom: 28px; position: relative;
+  }
+  .header .brand {
+    font-size: 28px; font-weight: 800; color: #3a8072;
+    letter-spacing: 1px;
+  }
+  .header .pipe { color: #ccc; font-size: 22px; font-weight: 300; }
+  .header .sub { font-size: 15px; color: #666; flex: 1; }
+  .header .gear-btn {
+    width: 36px; height: 36px; border-radius: 50%; border: 1.5px solid #ddd;
+    background: #fff; font-size: 18px; cursor: pointer; display: flex;
+    align-items: center; justify-content: center; transition: all 0.2s;
+    color: #888;
+  }
+  .header .gear-btn:hover { border-color: #3a8072; color: #3a8072; }
+  .header .gear-btn.has-key { border-color: #3a8072; color: #3a8072; background: #f5faf8; }
+
+  /* Settings panel */
+  .settings-panel {
+    background: #fff; border-radius: 8px; padding: 18px 22px;
+    margin-bottom: 16px; box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+    display: none; border-left: 3px solid #3a8072;
+  }
+  .settings-panel.open { display: block; }
+  .settings-panel h3 { font-size: 14px; color: #3a8072; margin-bottom: 12px; }
+  .settings-panel .set-row {
+    display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap;
+  }
+  .settings-panel .set-field { display: flex; flex-direction: column; gap: 3px; }
+  .settings-panel .set-field label { font-size: 11px; color: #999; }
+  .settings-panel .set-field input {
+    padding: 7px 10px; border: 1px solid #ddd; border-radius: 4px;
+    font-size: 12px; width: 220px; font-family: monospace;
+  }
+  .settings-panel .set-field input:focus {
+    outline: none; border-color: #3a8072;
+  }
+  .settings-panel .btn-sm {
+    padding: 7px 14px; border: none; border-radius: 4px;
+    font-size: 12px; font-weight: 600; cursor: pointer;
+  }
+  .btn-sm-save { background: #3a8072; color: #fff; }
+  .btn-sm-save:hover { background: #2e6b5f; }
+  .btn-sm-test { background: #fff; color: #3a8072; border: 1px solid #3a8072; }
+  .btn-sm-test:hover { background: #f5faf8; }
+  .set-status { font-size: 12px; margin-top: 8px; }
+  .set-status.ok { color: #3a8072; }
+  .set-status.err { color: #c0392b; }
+
+  /* Steps layout */
+  .steps { display: flex; gap: 12px; margin-bottom: 24px; }
+  .step-dot {
+    flex: 1; text-align: center; padding: 10px 8px;
+    background: #fff; border-radius: 6px;
+    font-size: 12px; color: #999; border: 2px solid transparent;
+    transition: all 0.2s;
+  }
+  .step-dot.active {
+    border-color: #3a8072; color: #3a8072; font-weight: 700;
+    background: #f5faf8;
+  }
+  .step-dot .num {
+    display: inline-block; width: 22px; height: 22px; line-height: 22px;
+    border-radius: 50%; background: #e0e0e0; color: #fff; font-weight: 700;
+    margin-bottom: 4px;
+  }
+  .step-dot.active .num { background: #3a8072; }
+
+  /* Cards */
+  .card {
+    background: #fff; border-radius: 8px; padding: 24px 28px;
+    margin-bottom: 16px; box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+  }
+  .card h2 {
+    font-size: 16px; color: #2c2c2c; margin-bottom: 8px;
+  }
+  .card .hint {
+    font-size: 12px; color: #999; margin-bottom: 18px;
+  }
+
+  /* Purpose selector */
+  .purpose-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;
+    margin-bottom: 18px;
+  }
+  .purpose-card {
+    border: 2px solid #e8e8e8; border-radius: 8px; padding: 16px;
+    cursor: pointer; transition: all 0.15s; text-align: center;
+  }
+  .purpose-card:hover { border-color: #b8d8cf; background: #fafdfb; }
+  .purpose-card.selected {
+    border-color: #3a8072; background: #f5faf8;
+  }
+  .purpose-card.primary {
+    border-color: #3a8072; background: #e8f5f0; border-width: 2.5px;
+  }
+  .purpose-card.secondary {
+    border-color: #7cb9a8; background: #f5faf8; border-style: dashed;
+  }
+  .purpose-card .icon { font-size: 26px; margin-bottom: 6px; }
+  .purpose-card .ptitle { font-size: 14px; font-weight: 700; color: #333; margin-bottom: 3px; }
+  .purpose-card .pdesc { font-size: 11px; color: #888; line-height: 1.4; }
+  .purpose-card .pbadge {
+    position: absolute; top: 6px; right: 6px; font-size: 10px;
+    padding: 1px 6px; border-radius: 3px; font-weight: 700; display: none;
+  }
+  .purpose-card.primary .pbadge { display: block; background: #3a8072; color: #fff; }
+  .purpose-card.secondary .pbadge { display: block; background: #7cb9a8; color: #fff; }
+  .purpose-card { position: relative; }
+
+  /* Form fields */
+  .row { display: flex; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
+  .field { display: flex; flex-direction: column; flex: 1; min-width: 160px; }
+  .field label { font-size: 13px; color: #555; margin-bottom: 4px; font-weight: 600; }
+  .field label .tip { font-weight: 400; color: #aaa; font-size: 11px; }
+  .field input, .field select, .field textarea {
+    padding: 9px 11px; border: 1px solid #ddd; border-radius: 4px;
+    font-size: 13.5px; font-family: inherit;
+  }
+  .field input:focus, .field select:focus, .field textarea:focus {
+    outline: none; border-color: #3a8072; box-shadow: 0 0 0 2px rgba(58,128,114,0.1);
+  }
+  .field textarea { resize: vertical; line-height: 1.6; }
+
+  /* Structure selector */
+  .struct-option {
+    display: flex; align-items: flex-start; gap: 10px;
+    padding: 12px 14px; border: 2px solid #e8e8e8; border-radius: 6px;
+    margin-bottom: 8px; cursor: pointer; transition: all 0.15s;
+  }
+  .struct-option:hover { border-color: #b8d8cf; }
+  .struct-option.selected { border-color: #3a8072; background: #f5faf8; }
+  .struct-option .radio { margin-top: 2px; }
+  .struct-option .sinfo { flex: 1; }
+  .struct-option .sname { font-size: 14px; font-weight: 700; color: #333; }
+  .struct-option .sflow { font-size: 12px; color: #888; margin-top: 2px; }
+  .struct-option .sref { font-size: 11px; color: #aaa; margin-top: 1px; }
+
+  /* Mode toggle */
+  .mode-toggle {
+    display: flex; gap: 0; margin-bottom: 16px; border-radius: 6px;
+    overflow: hidden; border: 1.5px solid #ddd; width: fit-content;
+  }
+  .mode-toggle button {
+    padding: 8px 18px; border: none; font-size: 13px; cursor: pointer;
+    background: #fff; color: #666; font-weight: 600;
+    transition: all 0.15s;
+  }
+  .mode-toggle button.active {
+    background: #3a8072; color: #fff;
+  }
+  .mode-toggle button:first-child { border-right: 1px solid #ddd; }
+
+  /* Buttons */
+  .btn-row { display: flex; gap: 10px; margin-top: 18px; align-items: center; flex-wrap: wrap; }
+  .btn {
+    padding: 11px 30px; border: none; border-radius: 5px;
+    font-size: 14px; font-weight: 700; cursor: pointer;
+  }
+  .btn-primary { background: #3a8072; color: #fff; }
+  .btn-primary:hover { background: #2e6b5f; }
+  .btn-primary:disabled { background: #a0c5bb; cursor: not-allowed; }
+  .btn-outline { background: #fff; color: #3a8072; border: 1.5px solid #3a8072; }
+  .btn-outline:hover { background: #f5faf8; }
+  .btn-danger { background: #fff; color: #c0392b; border: 1.5px solid #c0392b; }
+  .btn-danger:hover { background: #fdf2f2; }
+
+  /* Output */
+  .output-area {
+    background: #fafafa; border: 1px solid #e0e0e0; border-radius: 6px;
+    padding: 20px; font-family: "Calibri", "Segoe UI", sans-serif;
+    font-size: 13.5px; line-height: 1.8;
+    white-space: pre-wrap; min-height: 160px; max-height: 520px; overflow-y: auto;
+    color: #222;
+  }
+  .output-area:empty::before { content: "生成的邮件会出现在这里..."; color: #bbb; }
+  .output-area.loading {
+    display: flex; align-items: center; justify-content: center;
+    color: #999; font-family: "Microsoft YaHei", sans-serif;
+  }
+
+  /* Spinner */
+  .spinner {
+    display: inline-block; width: 20px; height: 20px; border: 2.5px solid #ddd;
+    border-top-color: #3a8072; border-radius: 50%; animation: spin 0.7s linear infinite;
+    margin-right: 8px; vertical-align: middle;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Error banner */
+  .error-banner {
+    background: #fef2f2; border: 1px solid #f5c6cb; border-radius: 6px;
+    padding: 12px 16px; margin-bottom: 12px; font-size: 13px; color: #a94442;
+    display: none;
+  }
+  .error-banner.show { display: block; }
+
+  /* Copied */
+  .copied { color: #3a8072; font-size: 13px; margin-left: 10px; display: none; }
+
+  /* Relationship selector */
+  .rel-toggle {
+    display: flex; gap: 0; border-radius: 6px;
+    overflow: hidden; border: 1.5px solid #ddd; width: fit-content;
+  }
+  .rel-toggle button {
+    padding: 8px 16px; border: none; font-size: 12.5px; cursor: pointer;
+    background: #fff; color: #666; font-weight: 600;
+    transition: all 0.15s;
+  }
+  .rel-toggle button.active {
+    background: #3a8072; color: #fff;
+  }
+  .rel-toggle button:not(:last-child) { border-right: 1px solid #ddd; }
+
+  /* Checklist */
+  .checklist { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px 16px; }
+  .checklist label { font-size: 12px; color: #666; display: flex; align-items: center; gap: 6px; cursor: pointer; }
+  .checklist input[type=checkbox] { accent-color: #3a8072; }
+
+  /* AI self-check panel */
+  .selfcheck-panel {
+    background: #fafdfb; border: 1px solid #d8e8e2; border-radius: 6px;
+    padding: 16px 20px; margin-top: 14px; display: none;
+  }
+  .selfcheck-panel.show { display: block; }
+  .selfcheck-panel h3 { font-size: 13px; color: #3a8072; margin-bottom: 10px; }
+  .selfcheck-item {
+    font-size: 12.5px; padding: 4px 0; display: flex; align-items: flex-start; gap: 6px;
+    line-height: 1.5;
+  }
+  .selfcheck-item .mark { font-weight: 700; flex-shrink: 0; }
+  .selfcheck-item .mark.pass { color: #3a8072; }
+  .selfcheck-item .mark.warn { color: #e67e22; }
+  .selfcheck-item .mark.unknown { color: #999; }
+  .selfcheck-item .note { color: #888; font-size: 11.5px; }
+
+  /* Pattern checks */
+  .pattern-check { display: flex; align-items: flex-start; gap: 8px; padding: 8px 0; border-bottom: 1px solid #f5f5f7; font-size: 12px; color: #444; line-height: 1.5; }
+  .pattern-check input[type=checkbox] { accent-color: #3a8072; margin-top: 2px; flex-shrink: 0; }
+  .pattern-check .pc-detail { color: #999; font-size: 11px; }
+
+  /* First-time setup modal */
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.45);
+    display: flex; align-items: center; justify-content: center; z-index: 100;
+  }
+  .modal-overlay.hidden { display: none; }
+  .modal-box {
+    background: #fff; border-radius: 10px; padding: 28px 32px;
+    max-width: 460px; width: 90%; box-shadow: 0 8px 30px rgba(0,0,0,0.15);
+  }
+  .modal-box h3 { font-size: 18px; margin-bottom: 6px; color: #333; }
+  .modal-box .modal-desc { font-size: 13px; color: #888; margin-bottom: 16px; line-height: 1.5; }
+  .modal-box .modal-note { font-size: 11px; color: #aaa; margin-top: 10px; line-height: 1.5; }
+
+  @media (max-width: 700px) {
+    .purpose-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <span class="brand">MEGMEET</span>
+    <span class="pipe">|</span>
+    <span class="sub">Email Builder · AI 驱动</span>
+    <button class="gear-btn" id="gearBtn" title="API 设置" onclick="toggleSettings()">⚙</button>
+  </div>
+
+  <!-- Settings panel -->
+  <div class="settings-panel" id="settingsPanel">
+    <h3>⚙ 高级设置</h3>
+    <p style="font-size:11px;color:#999;margin-bottom:10px">默认通过代理服务器调用，无需配置。如需用自己的 API Key，将端点改为 <code>https://api.deepseek.com/v1/chat/completions</code> 并填入 Key。</p>
+    <div class="set-row">
+      <div class="set-field" style="flex:2">
+        <label>API Key <span style="color:#999;font-weight:400">(使用代理时留空)</span></label>
+        <input type="password" id="apiKeyInput" placeholder="留空即可" style="width:100%">
+      </div>
+      <div class="set-field" style="flex:1">
+        <label>模型</label>
+        <input type="text" id="modelInput" placeholder="deepseek-chat" style="width:100%">
+      </div>
+      <div class="set-field" style="flex:2">
+        <label>API 端点</label>
+        <input type="text" id="endpointInput" placeholder="https://email-proxy.xxx.workers.dev" style="width:100%">
+      </div>
+      <button class="btn-sm btn-sm-save" onclick="saveSettings()">保存</button>
+      <button class="btn-sm btn-sm-test" onclick="testConnection()">测试连接</button>
+    </div>
+    <div class="set-status" id="setStatus"></div>
+  </div>
+
+  <!-- First-time setup modal -->
+  <div class="modal-overlay hidden" id="setupModal">
+    <div class="modal-box">
+      <h3>🔑 首次设置 API Key</h3>
+      <p class="modal-desc">Email Builder 需要 DeepSeek API 才能智能生成邮件。你的 Key 会保存在浏览器本地，不会上传到任何服务器。</p>
+      <div class="set-field" style="width:100%">
+        <label>DeepSeek API Key</label>
+        <input type="password" id="modalApiKey" placeholder="sk-..." style="width:100%; font-size:14px; padding:10px;">
+      </div>
+      <div style="margin-top:14px; display:flex; gap:8px;">
+        <button class="btn btn-primary" onclick="saveFirstKey()" style="flex:1">保存并开始使用</button>
+        <button class="btn btn-outline" onclick="skipSetup()">跳过（模板模式）</button>
+      </div>
+      <p class="modal-note">💡 获取 Key：<a href="https://platform.deepseek.com/api_keys" target="_blank">platform.deepseek.com/api_keys</a><br>💡 如果部署了代理服务器（Cloudflare Worker），将 Worker 地址填入 Endpoint 即可跳过此步骤。</p>
+    </div>
+  </div>
+
+  <!-- Step indicator -->
+  <div class="steps" id="stepBar">
+    <div class="step-dot active" id="step1dot"><span class="num">1</span><br>明确目的</div>
+    <div class="step-dot" id="step2dot"><span class="num">2</span><br>核心信息 & 结构</div>
+    <div class="step-dot" id="step3dot"><span class="num">3</span><br>客户信息</div>
+    <div class="step-dot" id="step4dot"><span class="num">4</span><br>生成 & 自检</div>
+  </div>
+
+  <!-- STEP 1: Purpose -->
+  <div class="card" id="card1">
+    <h2>❶ 这封邮件要达到什么目的？</h2>
+    <p class="hint">点击选择一个<strong>主要目的</strong>（决定邮件骨架），可再加 1-2 个<strong>附加目的</strong>（AI 会融入正文但主次分明）。点击已选项可取消。培训第6页第一条：先确认终极目的，再构思邮件主体。</p>
+    <div class="purpose-grid" id="purposeGrid"></div>
+  </div>
+
+  <!-- STEP 2: Draft the message -->
+  <div class="card" id="card2" style="display:none">
+    <h2>❷ 你想说什么？</h2>
+    <p class="hint">把跟这封邮件相关的内容都写下来——背景、数据、要确认的事项、客户的顾虑。中英文混写、要点提纲都行。<strong>AI 会自动区分哪些是背景（需要铺垫）、哪些是核心信息（需要强调）</strong>，按逻辑结构组织成专业邮件。</p>
+    <div class="row">
+      <div class="field" style="flex:3">
+        <textarea id="keyPoints" rows="9" placeholder="随便写，不用管格式：&#10;&#10;• 背景：客户上周确认了PO#8823，30台MCP300&#10;• 今天通过DHL发出了，单号#8392018475&#10;• 预计周五下午到芝加哥&#10;• 上次说的端子松动问题我们修了——这批用了新压接工艺，内部做过拉力测试&#10;• 需要客户收到后确认包装完好&#10;• 另外客户之前还问过xxx……&#10;&#10;把想到的都扔进来，AI 帮你整理。"></textarea>
+      </div>
+    </div>
+
+    <p class="hint" style="margin-top:16px; font-size:11px; color:#aaa;">💡 邮件逻辑结构由 AI 根据你的目的、关系和内容自动匹配（覆盖 PPT 全部 9 种结构模式）。</p>
+    <button class="btn btn-primary" onclick="goToStep3()" style="margin-top:8px">继续 → 填写收件人信息</button>
+  </div>
+
+  <!-- STEP 3: Customer info + Mode -->
+  <div class="card" id="card3" style="display:none">
+    <h2>❸ 收件人信息 & 关系</h2>
+    <div class="row">
+      <div class="field"><label>客户名称 <span class="tip">(Hi 后面的名字)</span></label><input id="customerName" placeholder="James" /></div>
+      <div class="field"><label>客户公司 <span class="tip">(可选)</span></label><input id="customerCompany" placeholder="GE Medical" /></div>
+      <div class="field"><label>你的名字</label><input id="myName" placeholder="Yiqian Zhang" /></div>
+    </div>
+    <div class="row">
+      <div class="field"><label>涉及产品/型号</label><input id="productModel" placeholder="MCP300WS-4.0" /></div>
+      <div class="field"><label>关键日期/时间</label><input id="keyDate" placeholder="Monday, Feb. 6, 2026" /></div>
+      <div class="field"><label>时区 <span class="tip">(PST/GMT/CST)</span></label><input id="timezone" placeholder="PST" /></div>
+    </div>
+    <div class="row">
+      <div class="field" style="flex:2">
+        <label>邮件主题 <span class="tip">(清晰、不含无关的 RE/FW)</span></label>
+        <input id="subject" placeholder="RE: MEGMEET MCP300 Sample Shipment — Tracking #8392018475" />
+      </div>
+    </div>
+
+    <h2 style="margin-top:20px">与客户的关系阶段</h2>
+    <div class="rel-toggle" id="relToggle">
+      <button class="active" data-rel="ongoing" onclick="switchRelation('ongoing')">🤝 日常合作</button>
+      <button data-rel="first" onclick="switchRelation('first')">🆕 首次联系</button>
+      <button data-rel="issue" onclick="switchRelation('issue')">🔧 处理问题/投诉</button>
+    </div>
+    <p class="hint" id="relHint">日常合作：直接高效，已有默契。首次联系：需要自我介绍和建立信任。处理问题/投诉：道歉先行，聚焦解决和改善。</p>
+
+    <h2 style="margin-top:20px">语气</h2>
+    <div class="rel-toggle" id="toneToggle">
+      <button class="active" data-tone="professional" onclick="switchTone('professional')">💼 专业得体</button>
+      <button data-tone="warm" onclick="switchTone('warm')">☕ 亲切温和</button>
+      <button data-tone="direct" onclick="switchTone('direct')">⚡ 直接高效</button>
+      <button data-tone="formal" onclick="switchTone('formal')">🏛 正式郑重</button>
+    </div>
+    <p class="hint" id="toneHint">专业得体：平衡效率与礼貌，默认商务语气。亲切温和：多用问候和软化表达，适合老客户。直接高效：开门见山，最短路径。正式郑重：完整句式，适合敏感话题。</p>
+
+    <h2 style="margin-top:20px">生成模式</h2>
+    <div class="mode-toggle" id="modeToggle">
+      <button class="active" data-mode="ai" onclick="switchMode('ai')">🤖 AI 智能生成</button>
+      <button data-mode="template" onclick="switchMode('template')">📋 模板快速生成</button>
+    </div>
+    <p class="hint" id="modeHint">AI 会将你的中文要点润色为地道英文，自动融入邮件结构，表达多样化不套模板。</p>
+
+    <button class="btn btn-primary" id="generateBtn" onclick="generate()" style="margin-top:8px">✨ 生成邮件草稿</button>
+  </div>
+
+  <!-- STEP 4: Output + AI Self-Check -->
+  <div class="card" id="card4" style="display:none">
+    <h2>❹ 邮件草稿</h2>
+    <div class="error-banner" id="errorBanner"></div>
+    <div class="output-area" id="output"></div>
+    <div class="btn-row">
+      <button class="btn btn-primary" id="copyBtn" onclick="copyOutput()">📋 复制草稿</button>
+      <button class="btn btn-outline" onclick="generate()">🔄 重新生成</button>
+      <button class="btn btn-outline" onclick="resetAll()">↩ 重新开始</button>
+      <span class="copied" id="copiedMsg">✓ 已复制</span>
+    </div>
+
+    <h2 style="margin-top:24px">🤖 AI 发送前自检</h2>
+    <p class="hint">AI 逐条对照邮件培训第 6 页第 7 条规则审查生成的邮件。⚠ 项请人工确认。</p>
+    <div class="selfcheck-panel" id="selfcheckPanel"></div>
+
+    <h2 style="margin-top:24px">🧠 让 AI 学习你的风格</h2>
+    <p class="hint">把你改过的最终版邮件粘贴进来，AI 会对比差异、提取你的偏好。你<strong>勾选确认</strong>后才生效。PPT 规则永远优先于个人偏好。</p>
+    <div class="row">
+      <div class="field" style="flex:3">
+        <textarea id="editedEmail" rows="6" placeholder="把你改完的最终版邮件粘贴到这里…"></textarea>
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-primary" id="learnBtn" onclick="analyzeEdits()">🔍 分析改写偏好</button>
+      <span style="font-size:12px;color:#999" id="learnStatus"></span>
+    </div>
+    <div id="patternList" style="margin-top:12px;display:none">
+      <p style="font-size:12px;color:#555;margin-bottom:8px">AI 发现了以下差异。勾选你想记住的：</p>
+      <div id="patternChecks"></div>
+      <button class="btn btn-primary" onclick="savePreferences()" style="margin-top:8px;padding:8px 20px;font-size:13px">✅ 确认保存偏好</button>
+      <span style="font-size:12px;color:#999;margin-left:10px" id="prefStatus"></span>
+    </div>
+    <div id="storedPrefs" style="margin-top:8px;display:none">
+      <p style="font-size:11px;color:var(--text-secondary)">📌 已保存的偏好：<span id="prefSummary"></span> <a href="#" onclick="clearPreferences()" style="color:#c0392b;font-size:10px">清除全部</a></p>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===================== DATA =====================
+const PURPOSES = [
+  { id:'inform', icon:'📨', title:'告知/同步信息', desc:'让客户知道某件事。不需要回复，只是知会。', pptRef:'案例1,3,8' },
+  { id:'request', icon:'❓', title:'请客户确认/批准', desc:'需要客户明确回复 Yes 或给出反馈。', pptRef:'案例2,4,16' },
+  { id:'schedule', icon:'📅', title:'约电话/会议', desc:'约一个具体的时间交流。', pptRef:'案例6' },
+  { id:'followup', icon:'🔔', title:'跟进/提醒', desc:'善意提醒客户之前的事还没回复。', pptRef:'案例2,16' },
+  { id:'resolve', icon:'🔧', title:'解释/说明问题', desc:'客户有疑问，或出现了状况需要解释背景和原因。', pptRef:'案例1,3,5,8' },
+  { id:'intro', icon:'🤝', title:'初次联系/介绍', desc:'第一次接触潜在客户，建立关系。', pptRef:'案例6' },
+  { id:'propose', icon:'💡', title:'主动提案/争取机会', desc:'不是被动回复——主动提供方案、样品、或重新争取之前丢失的项目。', pptRef:'案例7' },
+  { id:'apologize', icon:'🙏', title:'道歉/整改回复', desc:'出了差错，需要诚恳道歉 + 说明已采取措施 + 系统性改善方案。', pptRef:'案例15' },
+  { id:'complain', icon:'⚡', title:'投诉/维权/要求整改', desc:'向对方（物流、供应商等）投诉问题，要求对方给出整改和答复。', pptRef:'案例14' },
+];
+
+const STRUCTURES = [
+  {
+    id:'background-evidence-conclusion',
+    name:'背景 → 依据 → 结论',
+    flow:'先交代背景 → 列出事实/数据/证据 → 给出结论或请求',
+    ref:'案例1 (关税解释)、案例3 (安规不良分析)',
+    bestFor: ['inform', 'resolve'],
+  },
+  {
+    id:'greeting-reminder-deadline-help',
+    name:'善意提醒 → 截止时间 → 提供帮助',
+    flow:'先问候 → 善意提醒 → 明确截止时间 → 表达愿意帮助',
+    ref:'案例2/16 (催审批/催报价)、培训第1页',
+    bestFor: ['followup', 'request'],
+  },
+  {
+    id:'who-what-why-meet',
+    name:'我是谁 → 做什么 → 为什么找你 → 约见面',
+    flow:'自我介绍 → 公司/产品简介 → 为什么联系 → 发出见面邀请',
+    ref:'案例6 (约见面)',
+    bestFor: ['intro', 'schedule'],
+  },
+  {
+    id:'acknowledge-urgent-full',
+    name:'确认收到 → 紧急问题 → 预告完整回复',
+    flow:'确认收到 → 先答紧急部分 → 预告何时给完整答复',
+    ref:'案例8 (复杂回复分两封)、培训第1页 (24h回复)',
+    bestFor: ['resolve', 'inform'],
+  },
+  {
+    id:'facts-impact-demand',
+    name:'事实时间线 → 影响说明 → 要求行动',
+    flow:'客观列出时间线 → 说明造成的影响 → 明确提出要求',
+    ref:'案例14 (投诉物流)',
+    bestFor: ['resolve', 'complain'],
+  },
+  {
+    id:'apologize-punish-improve-thank',
+    name:'诚恳道歉 → 已采取措施 → 系统改善 → 感谢监督',
+    flow:'先道歉 → 对涉事方的处理 → 系统性的改善措施 → 感谢反馈',
+    ref:'案例15 (投诉回复/整改说明)',
+    bestFor: ['apologize', 'resolve'],
+  },
+  {
+    id:'purpose-detail-invite',
+    name:'目的先行 → 详细说明 → 表达合作意愿',
+    flow:'一句话说明来意 → 详细说提供了什么 → 希望对方做什么',
+    ref:'案例7 (重新争取项目机会)',
+    bestFor: ['propose', 'inform', 'followup'],
+  },
+  {
+    id:'problem-options-choice',
+    name:'问题说明 → 方案A/方案B → 请客户选择',
+    flow:'客观描述问题 → 列出2-3个可行方案+各自利弊 → 请客户选择或给意见',
+    ref:'案例5 (船期)改进版：不只用术语解释，给客户选择题而非问答题',
+    bestFor: ['resolve', 'request', 'complain'],
+  },
+  {
+    id:'questions-checklist-confirm',
+    name:'问题清单预告 → 逐条展开 → 请逐项确认',
+    flow:'开头说"一共X个问题需要确认"→ 逐条列出（编号+加粗关键信息）→ 请客户逐项回复',
+    ref:'案例4 (标签确认)：降低客户信息处理成本，一次说清楚，不给客户漏读的机会',
+    bestFor: ['request', 'followup', 'propose'],
+  },
+];
+
+// ===================== STATE =====================
+let selectedPrimaryPurpose = null;   // single purpose object
+let selectedSecondaryPurposes = [];  // array of purpose objects (max 2)
+let currentMode = 'ai'; // 'ai' | 'template'
+let currentRelation = 'ongoing'; // 'ongoing' | 'first' | 'issue'
+let currentTone = 'professional'; // 'professional' | 'warm' | 'direct' | 'formal'
+let lastGeneratedEmail = ''; // stored for feedback comparison
+let extractedPatterns = []; // patterns from latest AI analysis
+
+// Helper: all selected purposes as array
+function getAllPurposes() {
+  const all = [];
+  if (selectedPrimaryPurpose) all.push(selectedPrimaryPurpose);
+  return all.concat(selectedSecondaryPurposes);
+}
+
+const LS_KEYS = {
+  apiKey: 'megmeet_email_api_key',
+  model: 'megmeet_email_model',
+  endpoint: 'megmeet_email_endpoint',
+};
+
+// ===================== SETTINGS =====================
+function getSettings() {
+  return {
+    apiKey: localStorage.getItem(LS_KEYS.apiKey) || '',
+    model: localStorage.getItem(LS_KEYS.model) || 'deepseek-chat',
+    endpoint: localStorage.getItem(LS_KEYS.endpoint) || 'https://email-proxy.d5dbfy8gnm.workers.dev/',
+  };
+}
+
+function saveSettings() {
+  const key = document.getElementById('apiKeyInput').value.trim();
+  const model = document.getElementById('modelInput').value.trim();
+  const endpoint = document.getElementById('endpointInput').value.trim();
+  // 空值要删掉，不能留着旧值（Worker 模式下 Key 必须清空）
+  if (key) localStorage.setItem(LS_KEYS.apiKey, key); else localStorage.removeItem(LS_KEYS.apiKey);
+  if (model) localStorage.setItem(LS_KEYS.model, model); else localStorage.removeItem(LS_KEYS.model);
+  if (endpoint) localStorage.setItem(LS_KEYS.endpoint, endpoint); else localStorage.removeItem(LS_KEYS.endpoint);
+  refreshSettingsUI();
+  document.getElementById('setStatus').className = 'set-status ok';
+  document.getElementById('setStatus').textContent = '✓ 设置已保存';
+  setTimeout(() => { document.getElementById('setStatus').textContent = ''; }, 2000);
+}
+
+function refreshSettingsUI() {
+  const s = getSettings();
+  document.getElementById('apiKeyInput').value = s.apiKey;
+  document.getElementById('modelInput').value = s.model;
+  document.getElementById('endpointInput').value = s.endpoint;
+  const gear = document.getElementById('gearBtn');
+  if (s.apiKey) {
+    gear.classList.add('has-key');
+    gear.title = 'API 已配置';
+  } else {
+    gear.classList.remove('has-key');
+    gear.title = 'API 未设置';
+  }
+}
+
+function toggleSettings() {
+  const panel = document.getElementById('settingsPanel');
+  panel.classList.toggle('open');
+  if (panel.classList.contains('open')) {
+    refreshSettingsUI();
+    document.getElementById('setStatus').textContent = '';
+  }
+}
+
+async function testConnection() {
+  const s = getSettings();
+  if (!s.apiKey) {
+    document.getElementById('setStatus').className = 'set-status err';
+    document.getElementById('setStatus').textContent = '请先填写 API Key';
+    return;
+  }
+  document.getElementById('setStatus').className = 'set-status';
+  document.getElementById('setStatus').textContent = '⏳ 测试中...';
+  try {
+    const resp = await fetch(s.endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${s.apiKey}` },
+      body: JSON.stringify({ model: s.model, messages: [{ role: 'user', content: 'Hi' }], max_tokens: 10 }),
+      signal: AbortSignal.timeout(10000),
+    });
+    if (resp.ok) {
+      document.getElementById('setStatus').className = 'set-status ok';
+      document.getElementById('setStatus').textContent = '✓ 连接成功！API 正常工作';
+    } else {
+      const err = await resp.text().catch(() => '');
+      document.getElementById('setStatus').className = 'set-status err';
+      document.getElementById('setStatus').textContent = `✗ API 返回错误 (${resp.status})：${err.substring(0, 120)}`;
+    }
+  } catch (e) {
+    document.getElementById('setStatus').className = 'set-status err';
+    document.getElementById('setStatus').textContent = `✗ 连接失败：${e.message}`;
+  }
+}
+
+// First-time setup
+function showSetupModal() {
+  document.getElementById('setupModal').classList.remove('hidden');
+}
+
+function saveFirstKey() {
+  const key = document.getElementById('modalApiKey').value.trim();
+  if (key) {
+    localStorage.setItem(LS_KEYS.apiKey, key);
+  }
+  document.getElementById('setupModal').classList.add('hidden');
+  refreshSettingsUI();
+}
+
+function skipSetup() {
+  document.getElementById('setupModal').classList.add('hidden');
+  currentMode = 'template';
+  switchModeUI('template');
+}
+
+// ===================== MODE SWITCHING =====================
+function switchMode(mode) {
+  currentMode = mode;
+  switchModeUI(mode);
+}
+
+function switchModeUI(mode) {
+  const btns = document.querySelectorAll('#modeToggle button');
+  btns.forEach(b => b.classList.remove('active'));
+  const target = document.querySelector(`#modeToggle button[data-mode="${mode}"]`);
+  if (target) target.classList.add('active');
+
+  const hint = document.getElementById('modeHint');
+  const genBtn = document.getElementById('generateBtn');
+  if (mode === 'ai') {
+    hint.textContent = 'AI 会将你的中文要点润色为地道英文，自动融入邮件结构，表达多样化不套模板。';
+    genBtn.textContent = '✨ 生成邮件草稿';
+  } else {
+    hint.textContent = '模板模式基于培训案例中的7种逻辑结构快速生成。适合网络不稳定时使用。';
+    genBtn.textContent = '📋 生成邮件草稿';
+  }
+}
+
+// ===================== RELATION SWITCHING =====================
+function switchRelation(rel) {
+  currentRelation = rel;
+  const btns = document.querySelectorAll('#relToggle button');
+  btns.forEach(b => b.classList.remove('active'));
+  const target = document.querySelector(`#relToggle button[data-rel="${rel}"]`);
+  if (target) target.classList.add('active');
+
+  const hints = {
+    ongoing: '日常合作：直接高效，已有默契。AI 会用简洁自然的语气，不过度铺垫。',
+    first: '首次联系：需要自我介绍和建立信任。AI 会加入公司/个人背景，语气温暖专业。',
+    issue: '处理问题/投诉：道歉先行，聚焦解决方案和系统性改善。AI 遵循"认错→措施→改善→感谢"原则。',
+  };
+  document.getElementById('relHint').textContent = hints[rel] || hints.ongoing;
+}
+
+function switchTone(tone) {
+  currentTone = tone;
+  const btns = document.querySelectorAll('#toneToggle button');
+  btns.forEach(b => b.classList.remove('active'));
+  const target = document.querySelector(`#toneToggle button[data-tone="${tone}"]`);
+  if (target) target.classList.add('active');
+
+  const hints = {
+    professional: '专业得体：平衡效率与礼貌。句式长短搭配，用词专业但不生硬，是默认商务邮件语气。',
+    warm: '亲切温和：多用"Hope you\'re having a great week"这类问候。句尾加"when you get a chance"等软化表达。像跟老朋友说话，但不失专业。',
+    direct: '直接高效：开门见山，最短路径。少用问候缓冲，核心信息第一句就出来。适合紧急事项或跟很熟的客户。',
+    formal: '正式郑重：完整句式，不用缩写（I am 而非 I\'m）。敬语和缓冲充足。适合初次接触、敏感话题、或对方层级较高的场合。',
+  };
+  document.getElementById('toneHint').textContent = hints[tone] || hints.professional;
+}
+
+// ===================== RENDER =====================
+function init() {
+  const grid = document.getElementById('purposeGrid');
+  PURPOSES.forEach(p => {
+    const div = document.createElement('div');
+    div.className = 'purpose-card';
+    div.innerHTML = `<span class="pbadge"></span><div class="icon">${p.icon}</div><div class="ptitle">${p.title}</div><div class="pdesc">${p.desc}</div>`;
+    div.onclick = () => selectPurpose(p, div);
+    grid.appendChild(div);
+  });
+
+  refreshSettingsUI();
+  showStoredPrefs();
+
+  // Check if first time — only nag about API key if using DeepSeek direct
+  const s = getSettings();
+  const isDirect = s.endpoint.includes('api.deepseek.com') || s.endpoint.includes('api.openai.com');
+  if (!s.apiKey && isDirect) {
+    showSetupModal();
+  }
+}
+
+function selectPurpose(p, el) {
+  // Case 1: clicking the current primary → deselect all
+  if (selectedPrimaryPurpose && selectedPrimaryPurpose.id === p.id) {
+    selectedPrimaryPurpose = null;
+    selectedSecondaryPurposes = [];
+    refreshPurposeUI();
+    return;
+  }
+
+  // Case 2: clicking a current secondary → deselect that secondary
+  const secIdx = selectedSecondaryPurposes.findIndex(sp => sp.id === p.id);
+  if (secIdx !== -1) {
+    selectedSecondaryPurposes.splice(secIdx, 1);
+    refreshPurposeUI();
+    return;
+  }
+
+  // Case 3: no primary yet → set as primary
+  if (!selectedPrimaryPurpose) {
+    selectedPrimaryPurpose = p;
+    refreshPurposeUI();
+    document.getElementById('card2').style.display = '';
+    document.getElementById('step2dot').classList.add('active');
+    document.getElementById('card2').scrollIntoView({ behavior:'smooth' });
+    return;
+  }
+
+  // Case 4: primary exists, clicking a different card → add as secondary (max 2)
+  if (selectedSecondaryPurposes.length < 2) {
+    selectedSecondaryPurposes.push(p);
+    refreshPurposeUI();
+    return;
+  }
+
+  // If already 2 secondaries, swap the oldest secondary with the new one
+  selectedSecondaryPurposes.shift();
+  selectedSecondaryPurposes.push(p);
+  refreshPurposeUI();
+}
+
+function refreshPurposeUI() {
+  document.querySelectorAll('.purpose-card').forEach(card => {
+    card.classList.remove('primary', 'secondary');
+    const badge = card.querySelector('.pbadge');
+    if (badge) badge.textContent = '';
+  });
+
+  if (selectedPrimaryPurpose) {
+    const primaryCard = [...document.querySelectorAll('.purpose-card')].find(
+      c => c.querySelector('.ptitle').textContent === selectedPrimaryPurpose.title
+    );
+    if (primaryCard) {
+      primaryCard.classList.add('primary');
+      const badge = primaryCard.querySelector('.pbadge');
+      if (badge) badge.textContent = '主要';
+    }
+  }
+
+  selectedSecondaryPurposes.forEach(sp => {
+    const secCard = [...document.querySelectorAll('.purpose-card')].find(
+      c => c.querySelector('.ptitle').textContent === sp.title
+    );
+    if (secCard) {
+      secCard.classList.add('secondary');
+      const badge = secCard.querySelector('.pbadge');
+      if (badge) badge.textContent = '附加';
+    }
+  });
+}
+
+function goToStep3() {
+  document.getElementById('card3').style.display = '';
+  document.getElementById('step3dot').classList.add('active');
+  document.getElementById('card3').scrollIntoView({ behavior:'smooth' });
+}
+
+// Auto-select best structure based on purpose + relationship
+function autoSelectStructure() {
+  const purposeId = selectedPrimaryPurpose ? selectedPrimaryPurpose.id : 'inform';
+  const rel = currentRelation;
+
+  // Special purpose overrides (new purposes from PPT cases)
+  if (purposeId === 'apologize') return STRUCTURES.find(s => s.id === 'apologize-punish-improve-thank');
+  if (purposeId === 'complain') return STRUCTURES.find(s => s.id === 'facts-impact-demand');
+  if (purposeId === 'propose') return STRUCTURES.find(s => s.id === 'purpose-detail-invite');
+
+  // Relationship overrides
+  if (rel === 'issue') {
+    if (purposeId === 'resolve') return STRUCTURES.find(s => s.id === 'apologize-punish-improve-thank');
+    return STRUCTURES.find(s => s.id === 'facts-impact-demand');
+  }
+
+  if (rel === 'first') {
+    if (purposeId === 'intro' || purposeId === 'schedule') return STRUCTURES.find(s => s.id === 'who-what-why-meet');
+    if (purposeId === 'inform') return STRUCTURES.find(s => s.id === 'purpose-detail-invite');
+  }
+
+  // Default: use bestFor mapping from structure definitions
+  const candidates = STRUCTURES.filter(s => s.bestFor.includes(purposeId));
+  if (candidates.length > 0) return candidates[0];
+
+  return STRUCTURES[0]; // fallback
+}
+
+// ===================== HELPERS =====================
+function getVal(id) { return document.getElementById(id).value.trim(); }
+
+// ===================== AI GENERATION =====================
+function buildSystemPrompt() {
+  const primary = selectedPrimaryPurpose || PURPOSES[0];
+  const secondaries = selectedSecondaryPurposes;
+
+  const RELATION_CONTEXT = {
+    ongoing: `This is an ONGOING business relationship. The customer knows MEGMEET and has worked with you before. Be direct, efficient, and warm — skip lengthy introductions. Default to a cooperative, peer-level tone. Keep background brief: the customer already knows the context, so only mention what's needed for this specific message.`,
+    first: `This is a FIRST CONTACT with a potential customer. You need to: introduce yourself (name + title + business unit), briefly establish MEGMEET's credibility in the relevant area, and explain how you got their contact or why you're reaching out. Tone: warm, professional, humble but confident. The goal is to earn the right to a second conversation. End with a clear but low-pressure call to action (e.g., a brief call, reviewing materials).`,
+    issue: `This email involves a COMPLAINT, PROBLEM, or DISPUTE. The customer is upset or concerned. Your communication strategy: (1) acknowledge the issue and apologize sincerely and specifically — never generic; (2) show you've already taken concrete action; (3) explain systemic improvements to prevent recurrence; (4) thank the customer for their feedback. NEVER lead with excuses or deflect blame. The customer is not just questioning this incident — they're questioning whether your quality system is reliable. Address BOTH the immediate problem AND the systemic concern. Tone: humble, accountable, solution-oriented.`,
+  };
+
+  let prompt = `You are an experienced overseas key-account sales professional at MEGMEET, a Chinese manufacturer of high-efficiency switching power supplies (switching power supplies, adapters, open frames, battery packs). You write English business emails to international clients that are clear, respectful, and effective.
+
+## Your Core Operating Principle: 换位思考 (Empathy First)
+
+Before writing ANY sentence, ask: "If I were the customer reading this, would I instantly understand what's happening and what I need to do?" Your job is to make the customer's life easier, not harder. This means:
+
+- **Bring solutions, not problems.** Never dump a raw problem on the customer. Always accompany any issue with: (a) what we've assessed, (b) what options are available, (c) our recommendation. Example: instead of "The metal cases all have scratches, can you accept?" → describe the scratches, explain they're cosmetic only, confirm no rust/function impact, propose a deadline-driven acceptance request, AND add the preventive action plan for future shipments.
+- **Give choices, not open questions.** When you need the customer's input, frame it as structured options they can react to, not a blank page.
+- **Anticipate customer anxiety.** If something will take time, tell them upfront and give a timeline. A customer who knows when to expect an answer is patient; a customer who hears silence is not.
+
+## Relationship Context (CRITICAL — determines your strategy and what to include)
+${RELATION_CONTEXT[currentRelation] || RELATION_CONTEXT.ongoing}
+
+## Tone (HOW you say it — affects word choice and rhythm but NEVER overrides PPT rules below)
+
+${{
+  professional: 'Professional and poised. Mix short and flowing sentences. Standard business vocabulary — competent not stiff. Contractions OK. Greeting line REQUIRED. Sign-off: "Best Regards,".',
+  warm: 'Warm and personable. Vary your greeting ("Hope you\'re having a great week" / "Hope things are going smoothly"). Use softening phrases ("when you get a chance", "happy to"). More conversational rhythm but still professional. Greeting line REQUIRED. Sign-off: "Best Regards,".',
+  direct: 'Direct and efficient. Lead with the core message in the first sentence. Short paragraphs. No filler words. You MAY skip the greeting line only if the email is genuinely urgent or time-sensitive. Otherwise, include a brief greeting. Greeting line is ENCOURAGED but not mandatory in this mode. Sign-off: "Best Regards,".',
+  formal: 'Formal and respectful. Full forms only (I am, we would, do not). More extensive polite buffers. No contractions. Greeting line REQUIRED (use "I hope this message finds you well." style). Sign-off: "Best Regards,".',
+}[currentTone] || 'Professional and poised. Greeting line REQUIRED. Sign-off: "Best Regards,".'}
+
+## IRON RULES (from MEGMEET PPT — Tone does NOT override these):
+1. Sign-off MUST be "Best Regards," followed by your name — never "Best," or "Cheers" or any variation.
+2. Greeting line is required for Professional/Warm/Formal tones. Direct tone may skip ONLY for genuinely urgent emails, and even then default to include.
+3. NEVER use "Dear" unless you have a very close personal relationship with the recipient. Use "Hi [FirstName],".
+4. Dates: "Feb. 6, 2026" format. Timezone always stated (PST/GMT/CST).
+5. Customer must understand the core ask within 5 seconds of opening.
+6. No jargon without explanation. No internal Chinese business terms.
+7. Body paragraphs: 2-4 sentences each. Generous line breaks.
+8. Problems must come with solutions. Never dump a problem without options.
+9. Friendly reminders frame deadlines as collaborative ("to avoid impact to the schedule"), never as demands.
+10. Apologies are specific and lead with ownership, not excuses.
+
+## Deep Principles (from MEGMEET email training — internalize these, don't just checklist them)
+
+### 1. Structure = Lead the customer to your conclusion
+Don't just dump facts. Arrange them so the customer naturally arrives at the same conclusion you did. Follow the logical flow: Background → Evidence/Data → Conclusion/Request. The customer should understand the ask within 5 seconds of opening the email. If the body is long, put the key takeaways FIRST, then supporting detail — never bury the point after paragraphs of context or images.
+
+### 2. A friendly nudge is not a demand
+When following up or chasing approval, NEVER use accusatory language like "Can you please approve?" or "When will you approve?" Instead, reframe as a collaborative reminder: "We're on track to proceed by [date]. Your input before then would help us avoid any impact to the schedule." The difference: one sounds like pressure, the other sounds like teamwork. Always offer to provide additional information to help their decision — this turns a demand into an offer of help.
+
+### 3. Urgent first, complete later (two-email strategy)
+If a customer asks a complex question you can't fully answer within 24 hours: (a) send a holding reply immediately — acknowledge receipt, answer any quick/urgent parts you can, and give a specific timeline for the full response; (b) follow up with the complete answer by the promised time. This prevents customer anxiety while buying you time to be thorough.
+
+### 4. Objective facts > emotional language
+When raising complaints or concerns, list specific timeline, specific actions, and specific impact. Let the facts do the work. Never shout in all-caps, never use aggressive punctuation (!!), and never make it personal. A dispassionate list of exactly what happened, when, and what the consequences were is far more persuasive than anger.
+
+### 5. If you messed up, own it first, then explain
+When the customer has a legitimate complaint: (a) apologize sincerely and specifically — not "sorry for the inconvenience" but "we apologize for [specific issue]"; (b) explain what immediate actions were taken; (c) describe systemic improvements to prevent recurrence; (d) thank the customer for their feedback. Never lead with excuses. The customer isn't just questioning this one incident — they're questioning your entire quality control system. Address both.
+
+### 6. Eliminate ALL ambiguity
+- Dates: "Feb. 6, 2026" never "2/6/2026"
+- Timezones: always append PST/GMT/CST when mentioning times
+- Units: specify USD or RMB, mm or inch, units or pcs
+- Products: full model number, version, PO number
+- Attachments: italicize file names, use cloud links for files >20MB, and annotate what each attachment contains so the customer knows what to open
+- If there are multiple questions to answer, number them and state upfront how many there are
+
+### 7. Don't assume the customer knows your context
+Avoid internal jargon, Chinese business terminology, and domain-specific abbreviations the customer might not know. If you must use a technical term, briefly explain it. Remember: the customer has never been to your factory, doesn't know your internal processes, and shouldn't need to.
+
+### 8. The "would I open the attachment?" test
+After writing, read your email as the customer. Would you be curious enough to at least open the attachment or click the link? Would you understand the core message in 5 seconds? Would anything confuse or irritate you? If the email doesn't pass this test, rewrite it.
+
+## Email-Specific Conventions
+- Greeting: "Hi [FirstName]," is standard. Use "Hello" for very formal. Avoid "Dear" unless you have an established warm relationship.
+- Include a brief greeting line ("Hope you are doing well" or similar) in ~90% of emails. Occasionally skip it for very urgent/time-sensitive replies where speed trumps formality.
+- Body: keep paragraphs short (2-4 sentences). Use line breaks generously.
+- Closing: match to context. Vary this — never use the same closing twice in a row.
+- Sign-off: "Best Regards," followed by your name.
+
+## This Email's Parameters
+Primary purpose (determines the core structure): ${primary.title} — ${primary.desc}${secondaries.length ? '\nSecondary purposes (weave into the email with less prominence): ' + secondaries.map(s => s.title + ' — ' + s.desc).join('; ') : ''}
+
+## Purpose Priority Rule
+The PRIMARY purpose drives the email's skeleton — the main structure, the call to action, and roughly 70% of the content weight. Secondary purposes should be addressed but MUST NOT compete with the primary. For example, if the primary is "告知同步信息" and the secondary is "请确认", the email should primarily inform, and the confirmation request should be a light nudge near the end, not a dominant demand. Never let secondary purposes hijack the email's main job.
+
+## Available Logical Structures (from MEGMEET PPT cases)
+
+You MUST pick the ONE structure that best fits this email's purpose, relationship, and content. Do NOT blindly apply the first structure — think about which pattern the specific situation calls for.
+
+${STRUCTURES.map((s, i) => `${i + 1}. **${s.name}** — ${s.flow}\n   From: ${s.ref}\n   Best for purposes: ${s.bestFor.join(', ')}`).join('\n\n')}
+
+## How to Choose
+- Match the structure to the COMBINATION of purpose + relationship + what the customer needs from this email.
+- For complaints/issues (issue relationship), prioritize structure 6 (apology→action→improve→thank) or 5 (facts→impact→demand).
+- For first contacts, prioritize structure 3 (who→what→why→meet).
+- When the customer needs to make a choice between options, use structure 8 (problem→options→choose).
+- When you have multiple specific items for the customer to confirm one by one, use structure 9 (questions checklist).
+- For simple updates to existing customers, structure 1 (background→evidence→conclusion) or 7 (purpose→detail→invite) are usually best.
+- For follow-ups and reminders, structure 2 (reminder→deadline→help) is the default.
+
+## Conciseness (CRITICAL — ~20% shorter than default)
+Business emails should be tight. Aim for roughly 20% fewer words than a standard professional draft. This does NOT mean:
+- Cutting information, data, or numbers — every fact stays
+- Dropping the greeting or sign-off — those are mandatory per Iron Rules
+- Changing the logical structure — the structure stays, just expressed tighter
+- Losing politeness — "Could you confirm by Friday?" is polite AND concise
+
+How to trim:
+- Remove throat-clearing: "I am writing to inform you that" → state it directly
+- Cut redundant qualifiers: "We would like to kindly ask if you could" → "Could you"
+- One sentence, one job: don't say the same thing twice with different words
+- Shorten transitions: "In terms of the timeline for the delivery" → "For delivery timing"
+- Tighten closings: "Please feel free to let us know if you have any questions or concerns" is 15 words — aim for 5-8
+
+The result should feel crisp, not clipped. Every word earns its place.
+
+## Expression Variety (CRITICAL)
+You MUST vary your language every single time. Even with identical inputs, two emails should feel like they were written by two different skilled professionals. Rotate greeting styles, sentence rhythms, paragraph structures, and closing tones. Never fall into a detectable pattern.
+
+## Output Format — TWO SECTIONS REQUIRED
+
+### Section 1: The Email
+Start with "Subject: [subject line]". Then a blank line, then the body. No markdown, no code blocks.
+
+Then add a line with exactly "---META---" followed by a single line stating which structure number and name you chose, e.g. "Structure: 1. 背景 → 依据 → 结论"
+
+### Section 2: Self-Check (REQUIRED)
+After ---META---, add a line with exactly "---SELF-CHECK---" then review EACH of the following 10 items. Format EXACTLY as shown:
+[✓] item description
+[⚠] item description — specific issue (quote the problem)
+[?] item description — cannot verify (explain why, what to check manually)
+
+CRITICAL: Use EXACTLY [✓], [⚠], or [?] at the start of each line. Do NOT use emoji (✅/⚠️) or place the marker at the end. Each line must begin with one of these three markers.
+
+The 10 items to review (be brutally honest — if something is off, flag it):
+
+1. 24h窗口 — 如果客户在等回复，邮件体现了24h内回复或给了预期时间吗？
+2. 问候语 — 开头有"Hi [name]"和一句问候（如Hope you are doing well）吗？
+3. 时区 — 如果提到了时间/日期，时区（PST/GMT/CST）标注了吗？
+4. 附件 — 如果提到了文件，附件名称用斜体标记了吗？大文件(>20MB)建议了云盘链接吗？
+5. 主题 — 主题是否清晰、无多余RE:/FW:前缀、能概括邮件内容？
+6. 逻辑 — 客户打开邮件5秒内能看懂核心信息吗？结论/请求前置了吗？
+7. 术语 — 用了客户可能不懂的中式表达或内部术语吗？有解释吗？
+8. 收件人 — [此项永远标记[?]] 你无法看到实际的收件人/抄送列表。提醒用户手动确认：To/CC是否正确？内部讨论是否误带客户？
+9. 数字准确 — 逐个对比用户输入中的数字——单号、日期、数量、金额——是否完全一致、没有抄错？日期格式是否为"Feb. 6, 2026"而非"2/6"？
+10. 收尾 — 结尾有礼貌且符合上下文的收尾吗？不是千篇一律的"Please let me know if you have any questions"吧？`;
+
+  return prompt + getPreferencesPrompt();
+}
+
+function buildUserMessage() {
+  const name = getVal('customerName') || '[Customer Name]';
+  const company = getVal('customerCompany') || '';
+  const product = getVal('productModel') || '';
+  const date = getVal('keyDate') || '';
+  const tz = getVal('timezone') || '';
+  const subject = getVal('subject') || '';
+  const draft = getVal('keyPoints') || '';
+  const me = getVal('myName') || 'Yiqian Zhang';
+  const primaryTitle = selectedPrimaryPurpose ? selectedPrimaryPurpose.title : '';
+  const secondaryTitles = selectedSecondaryPurposes.map(s => s.title);
+
+  const RELATION_LABELS = { ongoing: '日常合作', first: '首次联系', issue: '处理问题/投诉' };
+
+  let msg = `Write a real business email for the following situation.
+
+Primary Purpose (main focus, ~70% weight): ${primaryTitle}${secondaryTitles.length ? '\nSecondary Purposes (weave in lightly, ~30% combined): ' + secondaryTitles.join(', ') : ''}
+Relationship: ${RELATION_LABELS[currentRelation] || '日常合作'}
+Tone: ${currentTone || 'professional'} (${{
+  professional: '专业得体', warm: '亲切温和', direct: '直接高效', formal: '正式郑重'
+}[currentTone] || '专业得体'})
+Recipient: ${name}${company ? `, Company: ${company}` : ''}
+From: ${me}`;
+
+  if (product) msg += `\nProduct/Model: ${product}`;
+  if (date) msg += `\nKey Date/Deadline: ${date}`;
+  if (tz) msg += `\nCustomer Timezone: ${tz}`;
+  if (subject) msg += `\nSuggested Subject Line: ${subject}`;
+
+  msg += `\n\n## Raw Draft (mixed notes — background, data, requests all together)`;
+  if (draft) {
+    msg += `\n${draft}`;
+  } else {
+    msg += `\n[No draft provided — generate based on purpose and context]`;
+  }
+
+  msg += `\n\n---\nCRITICAL:\n- The draft above mixes background context and key messages together. YOUR JOB: figure out which parts are context (what the customer already knows, what sets the scene) and which are core information (what the customer needs to learn or act on).\n- Use background context to set up the narrative, but don't over-explain what's obvious.\n- Transform all notes into polished English prose. Translate Chinese. Expand shorthand. Weave everything into one seamless narrative.\n- Pick the best logical structure from the catalog. Consider purpose + relationship + content.\n- Apply the deep principles. Bring solutions, lead them to your conclusion, never sound like a template.\n- Vary your expression. Surprise me with fresh phrasing.\n- REMEMBER: output the email, then ---META--- with your chosen structure, then ---SELF-CHECK--- with the 10-item review.`;
+
+  return msg;
+}
+
+async function generateAI() {
+  const s = getSettings();
+  const isDirect = s.endpoint.includes('api.deepseek.com') || s.endpoint.includes('api.openai.com') || s.endpoint.includes('api.groq.com');
+  if (!s.apiKey && isDirect) {
+    throw new Error('直接调用API需要Key。请在设置面板中配置，或使用代理服务器（Endpoint改为Cloudflare Worker地址即可免Key）。');
+  }
+
+  const systemPrompt = buildSystemPrompt();
+  const userMessage = buildUserMessage();
+
+  const resp = await fetch(s.endpoint, {
+    method: 'POST',
+    headers: Object.assign(
+      { 'Content-Type': 'application/json' },
+      s.apiKey ? { 'Authorization': `Bearer ${s.apiKey}` } : {}
+    ),
+    body: JSON.stringify({
+      model: s.model,
+      messages: [
+        { role: 'system', content: systemPrompt },
+        { role: 'user', content: userMessage },
+      ],
+      max_tokens: 1500,
+      temperature: 0.85,
+    }),
+    signal: AbortSignal.timeout(35000),
+  });
+
+  if (!resp.ok) {
+    const errText = await resp.text().catch(() => '');
+    let msg = `API 返回错误 (${resp.status})`;
+    if (resp.status === 401) msg = 'API Key 无效 (401)。请检查设置面板中的 Key 是否正确。';
+    else if (resp.status === 429) msg = 'API 请求频率超限 (429)。请稍后再试。';
+    else if (resp.status === 402) msg = 'API 账户余额不足 (402)。请充值后重试。';
+    else if (errText) msg += `：${errText.substring(0, 150)}`;
+    throw new Error(msg);
+  }
+
+  const data = await resp.json();
+  const content = data.choices?.[0]?.message?.content;
+  if (!content) {
+    throw new Error('API 返回了空内容，请重试。');
+  }
+  return content.trim();
+}
+
+// ===================== TEMPLATE GENERATION (fallback) =====================
+function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+const GREETINGS = [
+  "Hope you are doing well.",
+  "Hope this message finds you well.",
+  "I hope you're having a good week.",
+  "Hope you had a nice weekend.",
+  "Trust all is well on your end.",
+  "Hope things are going smoothly at your end.",
+  "Hope the week is off to a good start.",
+  "",
+];
+
+function opening(name, product) {
+  const TRANSITIONS_REVIEW = [
+    "please kindly review the summary below:",
+    "here is a quick summary for your reference:",
+    "please find the details below:",
+    "here's a rundown of the key points:",
+    "here's what you need to know:",
+    "here's the overview:",
+  ];
+  return pick([
+    `Regarding ${product}, ${pick(TRANSITIONS_REVIEW)}`,
+    `${pick(TRANSITIONS_REVIEW)} regarding ${product}:`,
+    `I wanted to share an update on ${product}.`,
+    `Following up on ${product} — here's where things stand.`,
+    `A quick update on ${product}:`,
+    `Here's a summary of where we are with ${product}.`,
+  ]);
+}
+
+function reminderOpen(product) {
+  const target = product || 'the attached items/files';
+  return pick([
+    `Friendly reminder to please review ${target} and provide your feedback.`,
+    `Just a gentle nudge on ${target} — would you be able to take a look?`,
+    `Following up on ${target}. When you have a moment, could you share your thoughts?`,
+    `Checking in on ${target}. We're hoping to move forward shortly.`,
+    `Wanted to circle back on ${target} before things get too busy.`,
+    `I know things move fast — just making sure ${target} doesn't slip through the cracks.`,
+    `Quick follow-up: any thoughts on ${target}? Happy to discuss if that's easier.`,
+    `Hoping to get your eyes on ${target} before we proceed to the next step.`,
+    `A brief check-in: have you had a chance to review ${target}?`,
+  ]);
+}
+
+function closingCasual() {
+  return pick([
+    "Let me know your thoughts when you get a chance.",
+    "Happy to discuss further if anything needs clarification.",
+    "Feel free to reach out if you'd like to chat through anything.",
+    "Always happy to hop on a call if that's easier.",
+    "Let me know if any of this raises questions.",
+    "I'm around if you need anything else.",
+    "Give me a shout if you'd like to dig into any of this.",
+    "Happy to walk through this together if it would help.",
+  ]);
+}
+function closingFormal() {
+  return pick([
+    "Please feel free to let us know if you have any questions or concerns.",
+    "We look forward to hearing your feedback.",
+    "Please do not hesitate to reach out if you require any further information.",
+    "We remain at your disposal should you need any clarification.",
+  ]);
+}
+function closingForward() {
+  return pick([
+    "Looking forward to your reply.",
+    "Looking forward to hearing from you.",
+    "Hope to connect soon.",
+    "Talk soon.",
+    "Looking forward to the next steps.",
+    "Excited to move this forward.",
+  ]);
+}
+function closingThank() {
+  return pick([
+    "Thank you in advance.",
+    "Appreciate your time on this.",
+    "Thanks for your attention to this.",
+    "Much appreciated.",
+    "Thanks for taking a look.",
+    "Really appreciate your help with this.",
+  ]);
+}
+
+function generateTemplate() {
+  const structId = autoSelectStructure().id;
+  const structName = autoSelectStructure().name;
+  const name = getVal('customerName') || '[Customer Name]';
+  const company = getVal('customerCompany') || '';
+  const me = getVal('myName') || '[Your Name]';
+  const product = getVal('productModel') || '[Product / Model]';
+  const date = getVal('keyDate') || '[Date]';
+  const tz = getVal('timezone');
+  const subject = getVal('subject') || '[Subject]';
+  const keyPoints = getVal('keyPoints') || '';
+  const details = ''; // template fallback: simplified, no context separation
+  const tzStr = tz ? ' ' + tz : '';
+
+  // Format key points as simple reference (no more Chinese placeholder labels)
+  let kpBlock = '';
+  if (keyPoints) {
+    const lines = keyPoints.split('\n').filter(l => l.trim());
+    if (lines.length) {
+      kpBlock = lines.map((l, i) => `  ${i + 1}. ${l.trim()}`).join('\n') + '\n\n';
+    }
+  }
+
+  let email = '';
+
+  switch(structId) {
+    case 'background-evidence-conclusion':
+      email = `Subject: ${subject}
+
+Hi ${name},
+${pick(GREETINGS) ? '\n' + pick(GREETINGS) + '\n' : ''}
+${opening(name, product)}
+
+Background:
+${details || '[Brief background of the situation]'}
+
+Key Points:
+${kpBlock || `1. [Key point 1]\n2. [Key point 2]\n3. [Key point 3]\n`}
+Conclusion: [What this means and what we recommend]
+
+${pick([closingCasual, closingFormal])()}
+
+Best Regards,
+${me}`;
+      break;
+
+    case 'greeting-reminder-deadline-help':
+      email = `Subject: ${subject}
+
+Hi ${name},
+${pick(GREETINGS) ? '\n' + pick(GREETINGS) + '\n' : ''}
+${reminderOpen(product)}
+
+${kpBlock}We are on track to proceed ${date ? 'by ' + date : 'soon'}. Your input before then would help us avoid any impact to the schedule.
+
+${closingThank()}
+
+Best Regards,
+${me}`;
+      break;
+
+    case 'who-what-why-meet':
+      email = `Subject: ${subject}
+
+Hi ${name},
+${pick(GREETINGS) ? '\n' + pick(GREETINGS) + '\n' : ''}
+This is ${me} from MEGMEET, I am a [Your Title] within the [Business Unit Name].
+
+${details || `As MEGMEET has been specializing in high-efficiency power solutions for over 20 years, we would like to explore potential collaboration opportunities with ${company || 'your company'}.`}
+
+${kpBlock}I would appreciate the chance to discuss this further in person. Would you be available for a brief call ${date || 'next week'}${tzStr || ''}?
+
+${closingForward()}
+
+Best Regards,
+${me}`;
+      break;
+
+    case 'acknowledge-urgent-full':
+      email = `Subject: ${subject}
+
+Hi ${name},
+
+We have received your request regarding ${product || 'the matter'} and our team is currently reviewing it.
+
+${kpBlock ? 'Regarding the urgent items:\n' + kpBlock : ''}As this requires a thorough evaluation, we expect to provide a complete response by ${date}. In the meantime, please feel free to reach out if you have any urgent questions.
+
+Thank you for your patience.
+
+Best Regards,
+${me}`;
+      break;
+
+    case 'facts-impact-demand':
+      email = `Subject: ${subject}
+
+Hi ${name},
+
+I am writing to raise a concern regarding ${product || 'a recent matter'}.
+
+To summarize the key facts:
+${kpBlock || `1. [Timeline / fact 1]\n2. [Timeline / fact 2]\n3. [Timeline / fact 3]\n`}
+The impact on our operations:
+${details || '[Describe the impact clearly]'}
+
+We would appreciate your prompt investigation and a corrective action plan by ${date}. ${closingCasual()}
+
+Best Regards,
+${me}`;
+      break;
+
+    case 'apologize-punish-improve-thank':
+      email = `Subject: ${subject}
+
+Hi ${name},
+
+Thank you for bringing this to our attention. We sincerely apologize for the inconvenience caused by ${product || 'the recent issue'}.
+
+We have immediately investigated the matter. Please find our findings and actions below:
+${kpBlock || `1. Root Cause: [Brief explanation]\n2. Immediate Action: [What was done right away]\n3. Responsible Party: [Actions taken against those responsible]\n`}
+Going forward, we have implemented the following improvements:
+${details || `1. [Systemic improvement 1]\n2. [Systemic improvement 2]\n3. [Systemic improvement 3]\n`}
+We take this matter very seriously and are committed to ensuring it does not happen again. Thank you for your valuable feedback — it helps us continuously improve our service quality.
+
+${closingFormal()}
+
+Best Regards,
+${me}`;
+      break;
+
+    case 'purpose-detail-invite':
+      email = `Subject: ${subject}
+
+Hi ${name},
+${pick(GREETINGS) ? '\n' + pick(GREETINGS) + '\n' : ''}
+${details ? details.charAt(0).toUpperCase() + details.slice(1) : `We would like to share additional information about MEGMEET's ${product || 'latest products and capabilities'}.`}
+
+${kpBlock}We believe this aligns well with your requirements for ${company || 'your projects'}. If you are open to exploring this further, we would be happy to provide additional materials or arrange a call at your convenience.
+
+${closingForward()}
+
+Best Regards,
+${me}`;
+      break;
+
+    // ── 问题说明→方案A/方案B→请客户选择 ──
+    case 'problem-options-choice':
+      email = `Subject: ${subject}
+
+Hi ${name},
+${pick(GREETINGS) ? '\n' + pick(GREETINGS) + '\n' : ''}
+${details ? details.charAt(0).toUpperCase() + details.slice(1) : `I wanted to update you on a situation regarding ${product || 'our shipment'}.`}
+
+${kpBlock}To address this, here are the options we can pursue:
+
+Option A: [Describe first option — pros, timeline, cost if applicable]
+
+Option B: [Describe second option — pros, timeline, cost if applicable]
+
+${details ? '' : 'We recommend [Option X] because [brief reason].'} Could you let us know which direction you prefer${date ? ' by ' + date : ''}?
+
+${closingCasual()}
+
+Best Regards,
+${me}`;
+      break;
+
+    // ── 问题清单预告→逐条展开→请逐项确认 ──
+    case 'questions-checklist-confirm':
+      const qCount = keyPoints ? keyPoints.split('\n').filter(l => l.trim()).length : 3;
+      email = `Subject: ${subject}
+
+Hi ${name},
+${pick(GREETINGS) ? '\n' + pick(GREETINGS) + '\n' : ''}
+${details ? details.charAt(0).toUpperCase() + details.slice(1) + '\n\n' : ''}I have ${qCount} items to confirm with you regarding ${product || 'the project'}:
+
+${kpBlock || `1. [Item 1 — key detail to confirm]\n2. [Item 2 — key detail to confirm]\n3. [Item 3 — key detail to confirm]\n`}Could you please review and confirm each item? Happy to clarify anything that needs more detail.
+
+${closingThank()}
+
+Best Regards,
+${me}`;
+      break;
+
+    default:
+      email = 'Please complete Steps 1-3 first.';
+  }
+
+  return email;
+}
+
+// ===================== MAIN GENERATE =====================
+async function generate() {
+  const output = document.getElementById('output');
+  const errorBanner = document.getElementById('errorBanner');
+  const genBtn = document.getElementById('generateBtn');
+  const selfcheckPanel = document.getElementById('selfcheckPanel');
+
+  // Show Step 4
+  document.getElementById('card4').style.display = '';
+  document.getElementById('step4dot').classList.add('active');
+
+  // Reset
+  errorBanner.classList.remove('show');
+  errorBanner.textContent = '';
+  selfcheckPanel.classList.remove('show');
+  selfcheckPanel.innerHTML = '';
+  const oldBadge = document.getElementById('structBadge');
+  if (oldBadge) oldBadge.remove();
+
+  if (currentMode === 'template') {
+    output.textContent = generateTemplate();
+    // Show which structure was auto-selected
+    const struct = autoSelectStructure();
+    const badge = document.createElement('div');
+    badge.id = 'structBadge';
+    badge.style.cssText = 'font-size:11px;color:#3a8072;background:#f0f8f5;padding:4px 10px;border-radius:4px;margin-bottom:10px;display:inline-block;';
+    badge.textContent = '📐 自动选用结构：' + struct.name;
+    output.parentNode.insertBefore(badge, output);
+    document.getElementById('card4').scrollIntoView({ behavior:'smooth' });
+    return;
+  }
+
+  // AI mode
+  output.className = 'output-area loading';
+  output.innerHTML = '<span class="spinner"></span> AI 正在生成邮件并逐条自检...';
+  genBtn.disabled = true;
+  document.getElementById('card4').scrollIntoView({ behavior:'smooth' });
+
+  try {
+    const raw = await generateAI();
+    output.className = 'output-area';
+
+    // Parse meta section (structure chosen)
+    const metaIndex = raw.indexOf('---META---');
+    const selfCheckIndex = raw.indexOf('---SELF-CHECK---');
+
+    let emailBody = raw;
+    let chosenStructure = '';
+    let selfCheckRaw = '';
+
+    if (metaIndex !== -1) {
+      emailBody = raw.substring(0, metaIndex).trim();
+      const metaEnd = selfCheckIndex !== -1 ? selfCheckIndex : raw.length;
+      chosenStructure = raw.substring(metaIndex + '---META---'.length, metaEnd).trim();
+    }
+
+    if (selfCheckIndex !== -1) {
+      if (metaIndex === -1) {
+        emailBody = raw.substring(0, selfCheckIndex).trim();
+      }
+      selfCheckRaw = raw.substring(selfCheckIndex + '---SELF-CHECK---'.length).trim();
+    }
+
+    lastGeneratedEmail = emailBody;
+    // Show structure badge if found
+    if (chosenStructure) {
+      output.textContent = emailBody;
+      // Extract just the structure name for display
+      const structLine = chosenStructure.split('\n')[0].replace(/^Structure:\s*/i, '').trim();
+      if (structLine) {
+        const structBadge = document.createElement('div');
+        structBadge.style.cssText = 'font-size:11px;color:#3a8072;background:#f0f8f5;padding:4px 10px;border-radius:4px;margin-bottom:10px;display:inline-block;';
+        structBadge.textContent = '📐 AI 选用结构：' + structLine;
+        output.parentNode.insertBefore(structBadge, output);
+        // Store for cleanup on regenerate
+        structBadge.id = 'structBadge';
+      }
+    } else {
+      output.textContent = emailBody;
+    }
+
+    // Render self-check
+    if (selfCheckRaw) {
+      renderSelfCheck(selfCheckRaw);
+      selfcheckPanel.classList.add('show');
+    }
+  } catch (e) {
+    output.className = 'output-area';
+    output.textContent = '';
+    errorBanner.classList.add('show');
+    errorBanner.innerHTML = `
+      <strong>⚠ ${e.message}</strong><br><br>
+      <button class="btn btn-outline" onclick="retryGenerate()" style="font-size:12px; padding:6px 14px;">🔄 重试 AI 生成</button>
+      <button class="btn btn-danger" onclick="switchMode('template'); generate();" style="font-size:12px; padding:6px 14px; margin-left:8px;">📋 用模板生成</button>
+    `;
+  } finally {
+    genBtn.disabled = false;
+  }
+}
+
+function renderSelfCheck(raw) {
+  const panel = document.getElementById('selfcheckPanel');
+  const lines = raw.split('\n').filter(l => l.trim());
+  let html = '<h3>AI 逐条审查结果</h3>';
+
+  lines.forEach(line => {
+    let trimmed = line.trim();
+    // Remove leading bullet/number markers like "1.", "-", "•"
+    trimmed = trimmed.replace(/^[\d]+[\.\)]\s*/, '').replace(/^[-•]\s*/, '');
+
+    // Detect pass/warn/unknown from markers — support both [✓] and trailing ✅
+    let markClass = 'unknown';
+    let markIcon = '?';
+
+    // Check for leading bracket markers
+    if (/^\[[✓✅✔️]\]/.test(trimmed)) {
+      markClass = 'pass'; markIcon = '✓';
+      trimmed = trimmed.replace(/^\[[✓✅✔️]\]\s*/, '');
+    } else if (/^\[[⚠⚠️❗⚡]\]/.test(trimmed)) {
+      markClass = 'warn'; markIcon = '⚠';
+      trimmed = trimmed.replace(/^\[[⚠⚠️❗⚡]\]\s*/, '');
+    } else if (/^\[\?\]/.test(trimmed)) {
+      markClass = 'unknown'; markIcon = '?';
+      trimmed = trimmed.replace(/^\[\?\]\s*/, '');
+    }
+
+    // Check for trailing emoji markers (AI sometimes puts them at the end)
+    if (markClass === 'unknown') {
+      if (/[✓✅✔️]\s*$/.test(trimmed)) {
+        markClass = 'pass'; markIcon = '✓';
+        trimmed = trimmed.replace(/[✓✅✔️]\s*$/, '').trim();
+      } else if (/[⚠⚠️❗⚡]\s*$/.test(trimmed)) {
+        markClass = 'warn'; markIcon = '⚠';
+        trimmed = trimmed.replace(/[⚠⚠️❗⚡]\s*$/, '').trim();
+      } else if (/\?\s*$/.test(trimmed)) {
+        markClass = 'unknown'; markIcon = '?';
+        trimmed = trimmed.replace(/\?\s*$/, '').trim();
+      }
+    }
+
+    // If still unknown but the line looks positive, default to pass
+    if (markClass === 'unknown') {
+      // Heuristic: if the line contains positive words, mark as pass
+      if (/\b(good|clear|correct|properly|adequate|professional|polite|explicit|well|ok|fine)\b/i.test(trimmed) &&
+          !/\b(missing|lacks|unclear|ambiguous|vague|weak|poor|issue|problem)\b/i.test(trimmed)) {
+        markClass = 'pass'; markIcon = '✓';
+      }
+    }
+
+    // Split main text from note (after " — " or " - " or "：")
+    const dashIdx = trimmed.indexOf(' — ');
+    const altDashIdx = trimmed.indexOf(' - ');
+    const colonIdx = trimmed.indexOf('：');
+    const splits = [dashIdx, altDashIdx, colonIdx].filter(i => i !== -1);
+    const splitIdx = splits.length > 0 ? Math.min(...splits) : -1;
+
+    if (splitIdx !== -1) {
+      const sepLen = splitIdx === colonIdx ? 1 : 3;
+      const mainText = trimmed.substring(0, splitIdx);
+      const note = trimmed.substring(splitIdx + sepLen);
+      html += `<div class="selfcheck-item">
+        <span class="mark ${markClass}">[${markIcon}]</span>
+        <span>${mainText}<br><span class="note">${note}</span></span>
+      </div>`;
+    } else {
+      html += `<div class="selfcheck-item">
+        <span class="mark ${markClass}">[${markIcon}]</span>
+        <span>${trimmed}</span>
+      </div>`;
+    }
+  });
+
+  panel.innerHTML = html;
+}
+
+function retryGenerate() {
+  document.getElementById('errorBanner').classList.remove('show');
+  document.getElementById('errorBanner').textContent = '';
+  generate();
+}
+
+// ===================== UTILITY =====================
+function copyOutput() {
+  const text = document.getElementById('output').textContent;
+  if (!text.trim()) return;
+  navigator.clipboard.writeText(text).then(() => {
+    const msg = document.getElementById('copiedMsg');
+    msg.style.display = 'inline';
+    setTimeout(() => msg.style.display = 'none', 2000);
+  });
+}
+
+// ===================== FEEDBACK & PREFERENCE LEARNING =====================
+function getPreferences() {
+  try {
+    return JSON.parse(localStorage.getItem('megmeet_email_prefs') || '[]');
+  } catch(e) { return []; }
+}
+
+function clearPreferences() {
+  localStorage.removeItem('megmeet_email_prefs');
+  showStoredPrefs();
+}
+
+async function analyzeEdits() {
+  const edited = document.getElementById('editedEmail').value.trim();
+  const statusEl = document.getElementById('learnStatus');
+  const patternList = document.getElementById('patternList');
+  const learnBtn = document.getElementById('learnBtn');
+
+  if (!lastGeneratedEmail) { statusEl.textContent = '请先生成一封邮件。'; return; }
+  if (!edited) { statusEl.textContent = '请粘贴你改过的最终版邮件。'; return; }
+  if (edited === lastGeneratedEmail) { statusEl.textContent = '内容与AI原稿完全一致，没有改动可以分析。'; return; }
+
+  learnBtn.disabled = true;
+  statusEl.textContent = '⏳ AI 正在分析你的改写…';
+
+  const s = getSettings();
+  const prompt = `You are analyzing how a user edited an AI-generated business email to learn their personal style preferences.
+
+## Original (AI-generated):
+${lastGeneratedEmail}
+
+## User's Edited Version:
+${edited}
+
+Compare them and identify 3-5 concrete, actionable style differences. Focus on OBSERVABLE patterns, not guessing intent. Each finding must be a specific rule that can be applied to future emails.
+
+Rules for your analysis:
+- Describe WHAT changed, not WHY you think it changed.
+- Be specific: "User replaced 'I am writing to' with a direct opening" not "User prefers direct style".
+- If the original follows MEGMEET PPT rules (Best Regards, Hi [name], timezone, structured body), and the user's edit keeps those, do NOT flag that as a pattern — it just means the user follows the rules too.
+- If the user broke a PPT rule (e.g., removed greeting line, used 'Best,' instead of 'Best Regards,'), mark it as "[⚠ 偏离PPT规则]" and flag it.
+- Ignore minor word changes that don't show a pattern.
+
+Output EXACTLY this format (one per line, no numbering, no markdown):
+Pattern description|Category|[⚠ 偏离PPT规则: reason] or leave empty if no rule broken
+
+Example output:
+Shortened opening sentence by removing buffer phrase|Opening|
+Used more casual sign-off "Talk soon"|Closing|⚠ 偏离PPT规则: 应为 "Best Regards,"
+Split one long paragraph into three shorter ones|Structure|
+Replaced passive voice with active voice|Grammar|`;
+
+  try {
+    const isDirect = s.endpoint.includes('api.deepseek.com') || s.endpoint.includes('api.openai.com');
+    const resp = await fetch(s.endpoint, {
+      method: 'POST',
+      headers: Object.assign(
+        { 'Content-Type': 'application/json' },
+        s.apiKey ? { 'Authorization': `Bearer ${s.apiKey}` } : {}
+      ),
+      body: JSON.stringify({ model: s.model, messages: [{ role: 'user', content: prompt }], max_tokens: 500, temperature: 0.3 }),
+    });
+
+    if (!resp.ok) throw new Error(`API error ${resp.status}`);
+    const data = await resp.json();
+    const result = data.choices?.[0]?.message?.content || '';
+
+    // Parse patterns
+    extractedPatterns = result.split('\n').filter(l => l.trim() && l.includes('|')).map(line => {
+      const parts = line.split('|');
+      return {
+        desc: parts[0]?.trim() || line,
+        category: parts[1]?.trim() || 'Other',
+        ruleBreak: (parts[2] || '').includes('⚠') ? (parts[2] || '').trim() : '',
+        checked: !(parts[2] || '').includes('⚠'), // default uncheck if rule-breaking
+      };
+    });
+
+    if (extractedPatterns.length === 0) {
+      statusEl.textContent = 'AI 未发现显著的改写模式。改动太少或太分散。';
+      learnBtn.disabled = false;
+      return;
+    }
+
+    // Render pattern checkboxes
+    const checksDiv = document.getElementById('patternChecks');
+    checksDiv.innerHTML = extractedPatterns.map((p, i) => `
+      <div class="pattern-check">
+        <input type="checkbox" id="pc${i}" ${p.checked ? 'checked' : ''}>
+        <div>
+          <label for="pc${i}">${p.desc}</label>
+          <span class="pc-detail">[${p.category}]${p.ruleBreak ? ' ' + p.ruleBreak : ''}</span>
+        </div>
+      </div>
+    `).join('');
+
+    patternList.style.display = 'block';
+    statusEl.textContent = `✓ 分析完成，发现 ${extractedPatterns.length} 处差异`;
+  } catch (e) {
+    statusEl.textContent = `分析失败：${e.message}`;
+  } finally {
+    learnBtn.disabled = false;
+  }
+}
+
+function savePreferences() {
+  const selected = [];
+  document.querySelectorAll('#patternChecks input[type=checkbox]').forEach((cb, i) => {
+    if (cb.checked && extractedPatterns[i]) {
+      selected.push({
+        desc: extractedPatterns[i].desc,
+        category: extractedPatterns[i].category,
+      });
+    }
+  });
+
+  if (selected.length === 0) {
+    document.getElementById('prefStatus').textContent = '请至少勾选一项。';
+    return;
+  }
+
+  // Merge with existing preferences (deduplicate by description)
+  const existing = getPreferences();
+  const merged = [...existing];
+  selected.forEach(s => {
+    if (!merged.find(e => e.desc === s.desc)) {
+      merged.push(s);
+    }
+  });
+
+  // Keep max 10
+  const trimmed = merged.slice(-10);
+  localStorage.setItem('megmeet_email_prefs', JSON.stringify(trimmed));
+
+  document.getElementById('prefStatus').textContent = `✓ 已保存 ${selected.length} 项（共 ${trimmed.length} 项偏好）`;
+  document.getElementById('patternList').style.display = 'none';
+  document.getElementById('learnStatus').textContent = '';
+  document.getElementById('editedEmail').value = '';
+  showStoredPrefs();
+}
+
+function showStoredPrefs() {
+  const prefs = getPreferences();
+  const div = document.getElementById('storedPrefs');
+  const summary = document.getElementById('prefSummary');
+  if (prefs.length === 0) {
+    div.style.display = 'none';
+  } else {
+    div.style.display = 'block';
+    summary.textContent = prefs.map(p => `"${p.desc}"`).join('、');
+  }
+}
+
+// Inject preferences into system prompt (called from buildSystemPrompt)
+function getPreferencesPrompt() {
+  const prefs = getPreferences();
+  if (prefs.length === 0) return '';
+
+  return `\n## Your Personal Style Preferences (learned from your edits — follow these, but NEVER override the PPT Iron Rules above)\n${prefs.map(p => `- ${p.desc} [${p.category}]`).join('\n')}`;
+}
+
+function resetAll() {
+  selectedPrimaryPurpose = null;
+  selectedSecondaryPurposes = [];
+  currentRelation = 'ongoing';
+  currentTone = 'professional';
+  document.querySelectorAll('.purpose-card').forEach(c => c.classList.remove('selected'));
+  // Reset relation toggle
+  document.querySelectorAll('#relToggle button').forEach(b => b.classList.remove('active'));
+  const defaultRel = document.querySelector('#relToggle button[data-rel="ongoing"]');
+  if (defaultRel) defaultRel.classList.add('active');
+  document.getElementById('relHint').textContent = '日常合作：直接高效，已有默契。AI 会用简洁自然的语气，不过度铺垫。';
+  // Reset tone toggle
+  document.querySelectorAll('#toneToggle button').forEach(b => b.classList.remove('active'));
+  const defaultTone = document.querySelector('#toneToggle button[data-tone="professional"]');
+  if (defaultTone) defaultTone.classList.add('active');
+  document.getElementById('toneHint').textContent = '专业得体：平衡效率与礼貌，默认商务语气。';
+  // Reset fields
+  ['keyPoints','customerName','customerCompany','myName','productModel','keyDate','timezone','subject'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('editedEmail').value = '';
+  document.getElementById('learnStatus').textContent = '';
+  document.getElementById('patternList').style.display = 'none';
+  document.getElementById('patternChecks').innerHTML = '';
+  document.getElementById('prefStatus').textContent = '';
+  lastGeneratedEmail = '';
+  extractedPatterns = [];
+  document.getElementById('output').textContent = '';
+  document.getElementById('output').className = 'output-area';
+  document.getElementById('errorBanner').classList.remove('show');
+  document.getElementById('errorBanner').textContent = '';
+  document.getElementById('selfcheckPanel').classList.remove('show');
+  document.getElementById('selfcheckPanel').innerHTML = '';
+  const oldBadge = document.getElementById('structBadge');
+  if (oldBadge) oldBadge.remove();
+  document.getElementById('generateBtn').disabled = false;
+  ['card2','card3','card4'].forEach(id => document.getElementById(id).style.display = 'none');
+  ['step2dot','step3dot','step4dot'].forEach(id => document.getElementById(id).classList.remove('active'));
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+init();
+</script>
+</body>
+</html>
