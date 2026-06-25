@@ -1540,14 +1540,19 @@ function copyOutput() {
 }
 
 // ===================== FEEDBACK & PREFERENCE LEARNING =====================
+function getPrefsKey() {
+  const name = document.getElementById('myName').value.trim() || 'default';
+  return 'megmeet_email_prefs_' + name;
+}
+
 function getPreferences() {
   try {
-    return JSON.parse(localStorage.getItem('megmeet_email_prefs') || '[]');
+    return JSON.parse(localStorage.getItem(getPrefsKey()) || '[]');
   } catch(e) { return []; }
 }
 
 function clearPreferences() {
-  localStorage.removeItem('megmeet_email_prefs');
+  localStorage.removeItem(getPrefsKey());
   showStoredPrefs();
 }
 
@@ -1671,9 +1676,10 @@ function savePreferences() {
 
   // Keep max 10
   const trimmed = merged.slice(-10);
-  localStorage.setItem('megmeet_email_prefs', JSON.stringify(trimmed));
+  localStorage.setItem(getPrefsKey(), JSON.stringify(trimmed));
 
-  document.getElementById('prefStatus').textContent = `✓ 已保存 ${selected.length} 项（共 ${trimmed.length} 项偏好）`;
+  const userName = document.getElementById('myName').value.trim() || '你';
+  document.getElementById('prefStatus').textContent = `✓ 已保存至 ${userName} 的偏好（${selected.length} 项新，共 ${trimmed.length} 项）`;
   document.getElementById('patternList').style.display = 'none';
   document.getElementById('learnStatus').textContent = '';
   document.getElementById('editedEmail').value = '';
@@ -1684,11 +1690,12 @@ function showStoredPrefs() {
   const prefs = getPreferences();
   const div = document.getElementById('storedPrefs');
   const summary = document.getElementById('prefSummary');
+  const userName = document.getElementById('myName').value.trim() || '未命名用户';
   if (prefs.length === 0) {
     div.style.display = 'none';
   } else {
     div.style.display = 'block';
-    summary.textContent = prefs.map(p => `"${p.desc}"`).join('、');
+    summary.textContent = `[${userName}] ` + prefs.map(p => `"${p.desc}"`).join('、');
   }
 }
 
